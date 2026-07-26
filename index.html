@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnimeVerse | The Ultimate Anime & Cartoon Universe</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Cinzel:wght@400;700;900&family=Nunito:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0a0a12;
+            --neon-pink: #ff007f;
+            --neon-cyan: #00e5ff;
+            --neon-purple: #bc13fe;
+            --neon-gold: #ffd700;
+        }
+
+        * { box-sizing: border-box; cursor: none; }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        .font-cartoon { font-family: 'Bangers', cursive; letter-spacing: 2px; }
+        .font-fantasy { font-family: 'Cinzel', serif; }
+        .font-arcade { font-family: 'Press Start 2P', cursive; }
+
+        /* Custom Cursor */
+        .cursor-dot { width: 8px; height: 8px; background: var(--neon-cyan); border-radius: 50%; position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; mix-blend-mode: difference; transition: transform 0.1s ease; }
+        .cursor-ring { width: 40px; height: 40px; border: 2px solid var(--neon-pink); border-radius: 50%; position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9998; transition: transform 0.2s ease-out, width 0.3s, height 0.3s, border-color 0.3s; box-shadow: 0 0 10px var(--neon-pink), inset 0 0 10px var(--neon-pink); }
+        .cursor-hover .cursor-ring { width: 60px; height: 60px; border-color: var(--neon-cyan); box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 20px var(--neon-cyan); }
+
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: -1; width: 100%; height: 100%; }
+
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37); }
+
+        .gradient-text { background: linear-gradient(to right, var(--neon-pink), var(--neon-purple), var(--neon-cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% auto; animation: gradientShift 3s linear infinite; }
+        @keyframes gradientShift { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        .float-anim { animation: float 4s ease-in-out infinite; }
+
+        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .breathe-anim { animation: breathe 3s ease-in-out infinite; }
+
+        @keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        .blink-anim { animation: blink 4s infinite; }
+
+        .petal { position: fixed; background-color: #ffb7c5; border-radius: 150% 0 150% 0; pointer-events: none; z-index: 2; }
+
+        /* MAGICAL CHARACTER CARDS */
+        .magic-card {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.2s ease-out, box-shadow 0.3s;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+        .magic-card::before {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            border-radius: 1rem;
+            background: linear-gradient(45deg, var(--neon-pink), var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+            background-size: 300% 300%;
+            z-index: -1;
+            animation: borderGradient 4s ease infinite;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        .magic-card:hover::before { opacity: 1; }
+        
+        @keyframes borderGradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .card-img-wrap { position: relative; height: 320px; overflow: hidden; }
+        .card-img { transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1); }
+        
+        /* Shine Effect */
+        .shine { position: absolute; top: 0; left: -100%; width: 50%; height: 100%; background: linear-gradient(to right, transparent, rgba(255,255,255,0.3), transparent); transform: skewX(-25deg); pointer-events: none; z-index: 2; }
+        .magic-card:hover .shine { animation: shineSweep 0.8s forwards; }
+        @keyframes shineSweep { 100% { left: 150%; } }
+
+        /* Spotlight Effect */
+        .spotlight { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.15), transparent 40%); pointer-events: none; z-index: 1; opacity: 0; transition: opacity 0.3s; }
+        .magic-card:hover .spotlight { opacity: 1; }
+
+        /* Game Styles */
+        .game-area { position: relative; width: 100%; height: 400px; background: rgba(0,0,0,0.3); border: 2px solid rgba(255,255,255,0.1); border-radius: 15px; overflow: hidden; }
+        .mem-card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: none; }
+        .mem-card.flipped { transform: rotateY(180deg); }
+        .mem-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 3rem; }
+        .mem-back { transform: rotateY(180deg); background: linear-gradient(45deg, #1a1a2e, #16213e); border: 2px solid var(--neon-purple); }
+        .mem-front { background: rgba(255,255,255,0.1); border: 2px solid var(--neon-cyan); }
+        #ninja-canvas { width: 100%; height: 100%; display: block; }
+        #catch-area { position: relative; width: 100%; height: 100%; }
+        #catch-player { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 3rem; }
+        .falling-item { position: absolute; font-size: 2rem; top: -40px; }
+        .mole-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; padding: 20px; }
+        .mole-hole { position: relative; width: 100%; padding-top: 100%; background: radial-gradient(circle at center, #2a1a3e, #0a0a12); border-radius: 50%; overflow: hidden; border: 4px solid rgba(255,255,255,0.1); }
+        .mole { position: absolute; bottom: -100%; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; transition: bottom 0.2s ease-out; }
+        .mole.up { bottom: 0; }
+
+        /* Modal */
+        #char-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 1000; display: none; align-items: center; justify-content: center; perspective: 1000px; }
+        .modal-content { max-width: 800px; width: 90%; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.2); transform-style: preserve-3d; }
+
+    </style>
+</head>
+<body class="relative">
+
+    <div class="cursor-dot" id="cursorDot"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+    <canvas id="bg-canvas"></canvas>
+    <div id="petal-container" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass py-4 px-8 flex justify-between items-center">
+        <div class="font-cartoon text-3xl gradient-text">AnimeVerse</div>
+        <ul class="hidden md:flex space-x-8 font-bold">
+            <li><a href="#hero" class="hover:text-cyan-400 transition-colors">Home</a></li>
+            <li><a href="#characters" class="hover:text-cyan-400 transition-colors">Characters</a></li>
+            <li><a href="#arcade" class="hover:text-cyan-400 transition-colors neon-text-pink">Arcade</a></li>
+        </ul>
+        <button class="glass px-6 py-2 rounded-full hover:bg-pink-500/20 transition-all font-bold border-pink-500/50">Enter Portal</button>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section id="hero" class="relative h-screen flex flex-col justify-center items-center text-center z-10">
+        <div class="z-20 flex flex-col items-center">
+            <h1 class="font-cartoon text-7xl md:text-9xl gradient-text mb-4 drop-shadow-2xl">Step into the Magic</h1>
+            <p class="text-xl md:text-2xl text-gray-300 max-w-2xl mb-8 font-fantasy">Where Anime Dreams and Cartoon Fantasies Collide</p>
+            
+            <div class="relative w-64 h-64 mb-10 float-anim">
+                <div class="absolute inset-0 bg-pink-500 rounded-full blur-3xl opacity-30 breathe-anim"></div>
+                <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-[0_0_25px_rgba(255,0,127,0.5)]">
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="url(#grad1)" stroke-width="2" stroke-dasharray="10 5" class="breathe-anim"/>
+                    <defs>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:var(--neon-pink);stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:var(--neon-cyan);stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <g transform="translate(50, 30)">
+                        <path d="M50 10 Q10 50 20 120 Q40 140 50 140 Q60 140 80 120 Q90 50 50 10 Z" fill="#2a1a3e"/>
+                        <circle cx="50" cy="70" r="35" fill="#ffe0bd"/>
+                        <ellipse cx="38" cy="70" rx="6" ry="10" fill="#00e5ff" class="blink-anim"/>
+                        <ellipse cx="62" cy="70" rx="6" ry="10" fill="#00e5ff" class="blink-anim"/>
+                        <path d="M40 85 Q50 95 60 85" fill="none" stroke="#ff007f" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="30" cy="80" r="4" fill="#ff007f" opacity="0.6"/>
+                        <circle cx="70" cy="80" r="4" fill="#ff007f" opacity="0.6"/>
+                        <path d="M15 50 Q30 40 50 45 Q70 40 85 50 Q80 20 50 15 Q20 20 15 50 Z" fill="#bc13fe"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="flex space-x-4">
+                <a href="#characters" class="glass px-8 py-3 rounded-full text-lg font-bold hover:scale-110 transition-transform border-cyan-500/50 hover:shadow-[0_0_20px_var(--neon-cyan)]">Explore Heroes</a>
+                <a href="#arcade" class="glass px-8 py-3 rounded-full text-lg font-bold hover:scale-110 transition-transform border-pink-500/50 hover:shadow-[0_0_20px_var(--neon-pink)]">Play Games</a>
+            </div>
+        </div>
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 text-cyan-400 animate-bounce text-4xl">↓</div>
+    </section>
+
+    <!-- CHARACTERS SECTION -->
+    <section id="characters" class="relative z-10 py-20 px-8 max-w-7xl mx-auto">
+        <h2 class="font-cartoon text-6xl text-center mb-12 text-cyan-300">Legendary Profiles</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-8" id="char-grid"></div>
+    </section>
+
+    <!-- ARCADE SECTION -->
+    <section id="arcade" class="relative z-10 py-20 px-8 max-w-7xl mx-auto">
+        <h2 class="font-arcade text-4xl text-center mb-4 gradient-text">THE ARCADE</h2>
+        <p class="text-center text-gray-400 mb-12">Play fully animated games featuring our Anime & Cartoon mascots!</p>
+
+        <div class="flex flex-wrap justify-center gap-4 mb-12">
+            <button class="game-tab glass px-6 py-2 rounded-full font-bold active-tab" data-game="memory">Memory Match</button>
+            <button class="game-tab glass px-6 py-2 rounded-full font-bold" data-game="ninja">Ninja Slash</button>
+            <button class="game-tab glass px-6 py-2 rounded-full font-bold" data-game="catch">Spirit Catcher</button>
+            <button class="game-tab glass px-6 py-2 rounded-full font-bold" data-game="whack">Whack-a-Monster</button>
+            <button class="game-tab glass px-6 py-2 rounded-full font-bold" data-game="rps">Rock Paper Scissors</button>
+        </div>
+
+        <div class="glass p-8 rounded-3xl">
+            <!-- Games injected here -->
+            <div id="game-memory" class="game-container">
+                <h3 class="text-2xl font-fantasy text-center mb-6 neon-text-cyan">Sakura Memory Match</h3>
+                <div class="grid grid-cols-4 gap-4 max-w-md mx-auto" id="memory-grid"></div>
+                <p class="text-center mt-4">Moves: <span id="mem-moves">0</span> | Matches: <span id="mem-matches">0</span>/8</p>
+            </div>
+            <div id="game-ninja" class="game-container hidden">
+                <h3 class="text-2xl font-fantasy text-center mb-6 neon-text-pink">Cyber Ninja Slash</h3>
+                <div class="game-area"><canvas id="ninja-canvas"></canvas></div>
+                <p class="text-center mt-4">Score: <span id="ninja-score">0</span> | Missed: <span id="ninja-missed">0</span>/5</p>
+            </div>
+            <div id="game-catch" class="game-container hidden">
+                <h3 class="text-2xl font-fantasy text-center mb-6 neon-text-cyan">Magic Spirit Catcher</h3>
+                <div class="game-area"><div id="catch-area"><div id="catch-player">🧙‍♀️</div></div></div>
+                <p class="text-center mt-4">Score: <span id="catch-score">0</span> | Time: <span id="catch-time">30</span>s</p>
+                <div class="text-center mt-4"><button id="catch-start" class="glass px-4 py-2 rounded font-bold">Start Game</button></div>
+            </div>
+            <div id="game-whack" class="game-container hidden">
+                <h3 class="text-2xl font-fantasy text-center mb-6 neon-text-pink">Whack-a-Cartoon-Monster</h3>
+                <div class="game-area flex items-center justify-center"><div class="mole-grid w-full max-w-md"></div></div>
+                <p class="text-center mt-4">Score: <span id="whack-score">0</span> | Time: <span id="whack-time">30</span>s</p>
+                <div class="text-center mt-4"><button id="whack-start" class="glass px-4 py-2 rounded font-bold">Start Game</button></div>
+            </div>
+            <div id="game-rps" class="game-container hidden">
+                <h3 class="text-2xl font-fantasy text-center mb-6 neon-text-cyan">Anime Battle: Rock, Paper, Scissors</h3>
+                <div class="flex flex-col items-center">
+                    <div class="flex gap-12 mb-8">
+                        <div class="text-center"><p class="font-bold mb-2">You</p><div id="rps-player" class="text-9xl">✊</div></div>
+                        <div class="text-5xl font-cartoon self-center">VS</div>
+                        <div class="text-center"><p class="font-bold mb-2">AI</p><div id="rps-ai" class="text-9xl">✊</div></div>
+                    </div>
+                    <div class="flex gap-4 mb-4">
+                        <button class="rps-btn glass p-4 rounded-full text-4xl" data-choice="rock">✊</button>
+                        <button class="rps-btn glass p-4 rounded-full text-4xl" data-choice="paper">✋</button>
+                        <button class="rps-btn glass p-4 rounded-full text-4xl" data-choice="scissors">✌️</button>
+                    </div>
+                    <p class="text-2xl font-bold mt-4" id="rps-result">Choose your weapon!</p>
+                    <p class="text-md mt-2">Wins: <span id="rps-wins">0</span> | Losses: <span id="rps-losses">0</span></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CHARACTER MODAL -->
+    <div id="char-modal">
+        <div class="modal-content glass">
+            <div class="flex flex-col md:flex-row">
+                <div class="md:w-1/2 h-64 md:h-auto bg-cover bg-center" id="modal-img"></div>
+                <div class="md:w-1/2 p-8 flex flex-col justify-center relative">
+                    <button id="close-modal" class="absolute top-4 right-4 text-2xl text-gray-400 hover:text-white">✕</button>
+                    <h3 class="font-cartoon text-4xl mb-2" id="modal-name"></h3>
+                    <p class="text-cyan-400 font-bold mb-4" id="modal-type"></p>
+                    <p class="text-gray-300 mb-6" id="modal-desc"></p>
+                    <button class="bg-pink-500/20 border border-pink-500/50 text-pink-400 font-bold py-2 px-6 rounded-full hover:bg-pink-500/40 transition-all w-full">Challenge to Battle</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CUSTOM CURSOR & PETALS
+        // ==========================================
+        const dot = document.getElementById('cursorDot');
+        const ring = document.getElementById('cursorRing');
+        let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            dot.style.transform = `translate(${mouseX - 4}px, ${mouseY - 4}px)`;
+            
+            const sparkle = document.createElement('div');
+            sparkle.className = 'petal';
+            sparkle.style.left = mouseX + 'px';
+            sparkle.style.top = mouseY + 'px';
+            sparkle.style.width = '5px';
+            sparkle.style.height = '5px';
+            sparkle.style.background = 'var(--neon-cyan)';
+            sparkle.style.opacity = '1';
+            sparkle.style.zIndex = '9997';
+            document.body.appendChild(sparkle);
+            
+            setTimeout(() => {
+                sparkle.style.transition = 'all 1s ease-out';
+                sparkle.style.opacity = '0';
+                sparkle.style.transform = 'scale(0)';
+            }, 10);
+            setTimeout(() => sparkle.remove(), 1000);
+        });
+
+        function animateRing() {
+            ringX += (mouseX - ringX) * 0.1;
+            ringY += (mouseY - ringY) * 0.1;
+            ring.style.transform = `translate(${ringX - 20}px, ${ringY - 20}px)`;
+            requestAnimationFrame(animateRing);
+        }
+        animateRing();
+
+        document.querySelectorAll('button, a, .magic-card').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+        });
+
+        function createPetal() {
+            const petal = document.createElement('div');
+            petal.className = 'petal';
+            const size = Math.random() * 15 + 5;
+            petal.style.width = size + 'px';
+            petal.style.height = size + 'px';
+            petal.style.left = Math.random() * window.innerWidth + 'px';
+            petal.style.top = '-20px';
+            petal.style.opacity = Math.random() * 0.6 + 0.4;
+            document.getElementById('petal-container').appendChild(petal);
+
+            gsap.to(petal, {
+                top: window.innerHeight + 20,
+                left: `+=${(Math.random() - 0.5) * 200}`,
+                rotation: Math.random() * 360,
+                duration: (Math.random() * 5000 + 5000) / 1000,
+                ease: 'none',
+                onComplete: () => petal.remove()
+            });
+        }
+        setInterval(createPetal, 300);
+
+        // ==========================================
+        // 2. THREE.JS BACKGROUND
+        // ==========================================
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        
+        const starGeometry = new THREE.BufferGeometry();
+        const starVertices = [];
+        for (let i = 0; i < 5000; i++) {
+            starVertices.push((Math.random() - 0.5) * 2000);
+            starVertices.push((Math.random() - 0.5) * 2000);
+            starVertices.push((Math.random() - 0.5) * 2000);
+        }
+        starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0xffffff, size: 0.5 }));
+        scene.add(stars);
+
+        const portal1 = new THREE.Mesh(new THREE.TorusGeometry(10, 3, 16, 100), new THREE.MeshBasicMaterial({ color: 0xff007f, wireframe: true, transparent: true, opacity: 0.3 }));
+        portal1.position.set(-30, 0, -50);
+        scene.add(portal1);
+
+        const portal2 = new THREE.Mesh(new THREE.TorusGeometry(10, 3, 16, 100), new THREE.MeshBasicMaterial({ color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.3 }));
+        portal2.position.set(30, 10, -60);
+        scene.add(portal2);
+
+        const crystals = [];
+        const crystalGeo = new THREE.IcosahedronGeometry(2, 0);
+        for(let i=0; i<5; i++) {
+            const c = new THREE.Mesh(crystalGeo, new THREE.MeshBasicMaterial({ color: 0xbc13fe, wireframe: true }));
+            c.position.set((Math.random()-0.5)*50, (Math.random()-0.5)*30, -20 - Math.random()*30);
+            scene.add(c);
+            crystals.push(c);
+        }
+
+        camera.position.z = 5;
+        let mouse3DX = 0, mouse3DY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouse3DX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouse3DY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            stars.rotation.x += 0.0005;
+            stars.rotation.y += 0.0005;
+            portal1.rotation.x += 0.01; portal1.rotation.y += 0.01;
+            portal2.rotation.x -= 0.01; portal2.rotation.y += 0.005;
+            crystals.forEach((c, i) => {
+                c.rotation.x += 0.01 * (i+1)/5; c.rotation.y += 0.01 * (i+1)/5;
+                c.position.y += Math.sin(Date.now() * 0.001 + i) * 0.02;
+            });
+            camera.position.x += (mouse3DX * 5 - camera.position.x) * 0.05;
+            camera.position.y += (-mouse3DY * 5 - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+            renderer.render(scene, camera);
+        }
+        animate3D();
+
+        // ==========================================
+        // 3. GSAP SCROLL ANIMATIONS
+        // ==========================================
+        gsap.registerPlugin(ScrollTrigger);
+        gsap.from("#hero h1", { duration: 1.5, opacity: 0, y: -50, ease: "power3.out" });
+        gsap.from("#hero p", { duration: 1.5, opacity: 0, y: 50, delay: 0.5, ease: "power3.out" });
+        gsap.from("#hero div.float-anim", { duration: 2, opacity: 0, scale: 0.5, delay: 1, ease: "elastic.out(1, 0.5)" });
+        gsap.utils.toArray("section h2").forEach(h2 => {
+            gsap.from(h2, { scrollTrigger: { trigger: h2, start: "top 80%" }, opacity: 0, y: 50, duration: 1, ease: "power2.out" });
+        });
+
+        // ==========================================
+        // 4. CHARACTER GRID, PARALLAX & MODAL
+        // ==========================================
+        // Used high quality Unsplash images matching the Pinterest Anime Profile aesthetic
+        const characters = [
+            { name: "Sakura", type: "Anime School Girl", img: "https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=600&auto=format&fit=crop", color: "#ff007f", desc: "A cheerful high school student who discovers she has the power to control cherry blossoms and bend reality." },
+            { name: "Kage", type: "Cyber Ninja", img: "https://images.unsplash.com/photo-1535089094655-d34cf6c5a25f?q=80&w=600&auto=format&fit=crop", color: "#00e5ff", desc: "Stealthy and lethal, Kage navigates the neon city in the shadows, wielding a blade of pure plasma." },
+            { name: "Ryu", type: "Dragon Boy", img: "https://images.unsplash.com/photo-1518972559570-7cc1309f3229?q=80&w=600&auto=format&fit=crop", color: "#bc13fe", desc: "A young warrior with the soul of an ancient dragon, capable of breathing starfire." },
+            { name: "Yumi", type: "Fox Spirit", img: "https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=600&auto=format&fit=crop", color: "#ffd700", desc: "A nine-tailed guardian of the forest, ancient and magical, keeping the balance of nature." },
+            { name: "Bolt", type: "Robot Boy", img: "https://images.unsplash.com/photo-1535378917042-10a22c95931a?q=80&w=600&auto=format&fit=crop", color: "#00e5ff", desc: "An AI built for speed, exploring the galaxy and learning what it means to be human." },
+            { name: "Mia", type: "Dark Mage", img: "https://images.unsplash.com/photo-1518709268805-4e9042af2176?q=80&w=600&auto=format&fit=crop", color: "#bc13fe", desc: "Master of the arcane arts, Mia travels dimensions seeking forbidden knowledge." },
+            { name: "Kuro", type: "Demon Hunter", img: "https://images.unsplash.com/photo-1605379399642-870262d3d051?q=80&w=600&auto=format&fit=crop", color: "#ff007f", desc: "Wielding a cursed shadow blade, Kuro protects the realm from nightmares." },
+            { name: "Poko", type: "Cartoon Mascot", img: "https://images.unsplash.com/photo-1533738363-b7f9aef128ce?q=80&w=600&auto=format&fit=crop", color: "#ffd700", desc: "A lazy but lovable panda who loves bamboo, naps, and getting into hilarious trouble." }
+        ];
+
+        const charGrid = document.getElementById('char-grid');
+        const modal = document.getElementById('char-modal');
+
+        characters.forEach((c, index) => {
+            const card = document.createElement('div');
+            card.className = `magic-card glass`;
+            card.innerHTML = `
+                <div class="card-img-wrap">
+                    <img src="${c.img}" alt="${c.name}" class="card-img w-full h-full object-cover">
+                    <div class="shine"></div>
+                    <div class="spotlight"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent z-[2] pointer-events-none"></div>
+                    <div class="absolute bottom-0 left-0 p-4 z-[3] pointer-events-none">
+                        <h3 class="font-cartoon text-3xl" style="color: ${c.color}; text-shadow: 0 0 10px ${c.color}">${c.name}</h3>
+                        <p class="text-sm text-gray-300">${c.type}</p>
+                    </div>
+                </div>
+                <div class="p-4 relative z-[3]">
+                    <p class="text-sm text-gray-400 mb-4 h-10 overflow-hidden">${c.desc}</p>
+                    <button class="view-profile w-full py-2 rounded-full font-bold transition-all glass" 
+                        data-index="${index}"
+                        style="border: 1px solid ${c.color}80; color: ${c.color};">
+                        View Profile
+                    </button>
+                </div>
+            `;
+            charGrid.appendChild(card);
+
+            // 3D Tilt + Parallax + Spotlight
+            const cardImg = card.querySelector('.card-img');
+            const spotlight = card.querySelector('.spotlight');
+
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const rotateX = (y - rect.height / 2) / 10;
+                const rotateY = (rect.width / 2 - x) / 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+                
+                // Parallax inner image
+                const moveX = (x - rect.width / 2) / 20;
+                const moveY = (y - rect.height / 2) / 20;
+                cardImg.style.transform = `scale(1.15) translate(${moveX}px, ${moveY}px)`;
+
+                // Spotlight
+                spotlight.style.setProperty('--mx', x + 'px');
+                spotlight.style.setProperty('--my', y + 'px');
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+                cardImg.style.transform = 'scale(1) translate(0, 0)';
+            });
+
+            // Click to view profile
+            card.querySelector('.view-profile').addEventListener('click', (e) => {
+                const data = characters[e.target.dataset.index];
+                document.getElementById('modal-img').style.backgroundImage = `url('${data.img}')`;
+                document.getElementById('modal-name').textContent = data.name;
+                document.getElementById('modal-name').style.color = data.color;
+                document.getElementById('modal-name').style.textShadow = `0 0 15px ${data.color}`;
+                document.getElementById('modal-type').textContent = data.type;
+                document.getElementById('modal-type').style.color = data.color;
+                document.getElementById('modal-desc').textContent = data.desc;
+
+                modal.style.display = 'flex';
+                gsap.fromTo('.modal-content', 
+                    {opacity: 0, scale: 0.5, rotateY: -90}, 
+                    {opacity: 1, scale: 1, rotateY: 0, duration: 0.6, ease: 'back.out(1.7)'}
+                );
+            });
+        });
+
+        // Close Modal
+        document.getElementById('close-modal').addEventListener('click', () => {
+            gsap.to('.modal-content', {opacity: 0, scale: 0.8, y: 50, duration: 0.3, onComplete: () => modal.style.display = 'none'});
+        });
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) {
+                gsap.to('.modal-content', {opacity: 0, scale: 0.8, y: 50, duration: 0.3, onComplete: () => modal.style.display = 'none'});
+            }
+        });
+
+        // ==========================================
+        // 5. ARCADE GAMES
+        // ==========================================
+        document.querySelectorAll('.game-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.game-container').forEach(g => g.classList.add('hidden'));
+                document.querySelectorAll('.game-tab').forEach(t => t.classList.remove('active-tab', 'bg-pink-500/20'));
+                tab.classList.add('active-tab', 'bg-pink-500/20');
+                document.getElementById('game-' + tab.dataset.game).classList.remove('hidden');
+                if(tab.dataset.game === 'memory') initMemory();
+                if(tab.dataset.game === 'ninja') initNinja();
+            });
+        });
+
+        // --- GAME 1: MEMORY MATCH ---
+        let memMoves = 0, memMatches = 0, memFlipped = [], memLock = false;
+        const memEmojis = ['🌸', '🥷', '🐉', '🦊', '🤖', '🧙‍♀️', '⚔️', '🐼'];
+        function initMemory() {
+            const grid = document.getElementById('memory-grid');
+            grid.innerHTML = '';
+            memMoves = 0; memMatches = 0;
+            document.getElementById('mem-moves').textContent = '0';
+            document.getElementById('mem-matches').textContent = '0';
+            const cards = [...memEmojis, ...memEmojis].sort(() => Math.random() - 0.5);
+            cards.forEach(emoji => {
+                const card = document.createElement('div');
+                card.className = 'aspect-square';
+                card.innerHTML = `<div class="mem-card"><div class="mem-face mem-front">?</div><div class="mem-face mem-back">${emoji}</div></div>`;
+                card.addEventListener('click', () => flipMemCard(card, emoji));
+                grid.appendChild(card);
+            });
+        }
+        function flipMemCard(card, emoji) {
+            if(memLock || card.querySelector('.mem-card').classList.contains('flipped')) return;
+            card.querySelector('.mem-card').classList.add('flipped');
+            memFlipped.push({ card, emoji });
+            if(memFlipped.length === 2) {
+                memMoves++; document.getElementById('mem-moves').textContent = memMoves; memLock = true;
+                if(memFlipped[0].emoji === memFlipped[1].emoji) {
+                    memMatches++; document.getElementById('mem-matches').textContent = memMatches;
+                    memFlipped = []; memLock = false;
+                    if(memMatches === 8) alert("You won in " + memMoves + " moves!");
+                } else {
+                    setTimeout(() => {
+                        memFlipped.forEach(f => f.card.querySelector('.mem-card').classList.remove('flipped'));
+                        memFlipped = []; memLock = false;
+                    }, 1000);
+                }
+            }
+        }
+
+        // --- GAME 2: NINJA SLASH ---
+        let ninjaScore = 0, ninjaMissed = 0, ninjaAnimId = null, ninjaFruits = [], ninjaMouseTrail = [];
+        function initNinja() {
+            const canvas = document.getElementById('ninja-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+            ninjaScore = 0; ninjaMissed = 0; ninjaFruits = [];
+            document.getElementById('ninja-score').textContent = '0'; document.getElementById('ninja-missed').textContent = '0';
+            if(ninjaAnimId) cancelAnimationFrame(ninjaAnimId);
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                ninjaMouseTrail.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, life: 20 });
+            };
+            setInterval(() => {
+                const emojis = ['🌸', '🥷', '🐉', '🦊', '🤖', '⚔️'];
+                ninjaFruits.push({ x: Math.random() * canvas.width, y: canvas.height, vx: (Math.random() - 0.5) * 5, vy: -(Math.random() * 10 + 15), emoji: emojis[Math.floor(Math.random() * emojis.length)], sliced: false });
+            }, 1000);
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = 'rgba(0, 229, 255, 0.8)'; ctx.lineWidth = 3; ctx.beginPath();
+                ninjaMouseTrail.forEach((p, i) => { p.life--; if(i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+                ctx.stroke();
+                ninjaMouseTrail = ninjaMouseTrail.filter(p => p.life > 0);
+                ninjaFruits.forEach(f => {
+                    f.x += f.vx; f.y += f.vy; f.vy += 0.5;
+                    if(f.y > canvas.height && !f.sliced) {
+                        ninjaMissed++; document.getElementById('ninja-missed').textContent = ninjaMissed;
+                        if(ninjaMissed >= 5) { alert("Game Over! Score: " + ninjaScore); ninjaFruits = []; ninjaMissed = 0; ninjaScore = 0; document.getElementById('ninja-score').textContent = '0'; document.getElementById('ninja-missed').textContent = '0'; }
+                    }
+                    if(!f.sliced) {
+                        ninjaMouseTrail.forEach(p => {
+                            if(Math.abs(f.x - p.x) < 30 && Math.abs(f.y - p.y) < 30) { f.sliced = true; ninjaScore++; document.getElementById('ninja-score').textContent = ninjaScore; }
+                        });
+                    }
+                    ctx.font = '40px serif'; ctx.textAlign = 'center';
+                    ctx.fillText(f.sliced ? '💥' : f.emoji, f.x, f.y);
+                });
+                ninjaFruits = ninjaFruits.filter(f => f.y < canvas.height + 100);
+                ninjaAnimId = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // --- GAME 3: SPIRIT CATCHER ---
+        let catchScore = 0, catchTime = 30, catchItems = [], catchAnimId = null, catchRunning = false;
+        const catchArea = document.getElementById('catch-area');
+        const catchPlayer = document.getElementById('catch-player');
+        catchArea.addEventListener('mousemove', (e) => {
+            const rect = catchArea.getBoundingClientRect();
+            let x = Math.max(20, Math.min(rect.width - 20, e.clientX - rect.left));
+            catchPlayer.style.left = x + 'px';
+        });
+        document.getElementById('catch-start').addEventListener('click', () => {
+            if(catchRunning) return;
+            catchRunning = true; catchScore = 0; catchTime = 30; catchItems = [];
+            document.getElementById('catch-score').textContent = '0'; document.getElementById('catch-time').textContent = '30';
+            const timer = setInterval(() => {
+                catchTime--; document.getElementById('catch-time').textContent = catchTime;
+                if(catchTime <= 0) { clearInterval(timer); alert("Time! You caught " + catchScore + " spirits!"); catchRunning = false; }
+            }, 1000);
+            function spawn() {
+                if(!catchRunning) return;
+                const el = document.createElement('div');
+                el.className = 'falling-item';
+                const isStar = Math.random() > 0.3;
+                el.textContent = isStar ? '✨' : '💣';
+                el.style.left = (Math.random() * 90 + 5) + '%';
+                catchArea.appendChild(el);
+                catchItems.push({ el, y: 0, x: el.offsetLeft, isStar });
+                setTimeout(spawn, 800);
+            }
+            spawn();
+            function update() {
+                const rect = catchArea.getBoundingClientRect();
+                const playerX = catchPlayer.offsetLeft;
+                catchItems.forEach(item => {
+                    item.y += 5; item.el.style.top = item.y + 'px';
+                    if(item.y > rect.height - 60 && Math.abs(item.x - playerX) < 40) {
+                        if(item.isStar) catchScore++; else catchScore = Math.max(0, catchScore - 1);
+                        document.getElementById('catch-score').textContent = catchScore;
+                        item.el.remove(); item.y = -999;
+                    }
+                    if(item.y > rect.height) item.el.remove();
+                });
+                catchItems = catchItems.filter(i => i.y < rect.height && i.y > -100);
+                if(catchRunning) catchAnimId = requestAnimationFrame(update);
+            }
+            update();
+        });
+
+        // --- GAME 4: WHACK-A-MONSTER ---
+        let whackScore = 0, whackTime = 30, whackRunning = false;
+        const moleGrid = document.querySelector('.mole-grid');
+        for(let i=0; i<9; i++) {
+            const hole = document.createElement('div');
+            hole.className = 'mole-hole';
+            hole.innerHTML = `<div class="mole" data-id="${i}">👹</div>`;
+            moleGrid.appendChild(hole);
+        }
+        document.getElementById('whack-start').addEventListener('click', () => {
+            if(whackRunning) return;
+            whackRunning = true; whackScore = 0; whackTime = 30;
+            document.getElementById('whack-score').textContent = '0'; document.getElementById('whack-time').textContent = '30';
+            const timer = setInterval(() => {
+                whackTime--; document.getElementById('whack-time').textContent = whackTime;
+                if(whackTime <= 0) { clearInterval(timer); whackRunning = false; document.querySelectorAll('.mole').forEach(m => m.classList.remove('up')); alert("Game Over! You whacked " + whackScore + " monsters!"); }
+            }, 1000);
+            const moleTimer = setInterval(() => {
+                if(!whackRunning) { clearInterval(moleTimer); return; }
+                const moles = document.querySelectorAll('.mole');
+                const idx = Math.floor(Math.random() * 9);
+                moles[idx].classList.add('up');
+                setTimeout(() => moles[idx].classList.remove('up'), Math.random() * 800 + 600);
+            }, 700);
+        });
+        document.querySelectorAll('.mole').forEach(mole => {
+            mole.addEventListener('click', () => {
+                if(mole.classList.contains('up') && whackRunning) {
+                    whackScore++; document.getElementById('whack-score').textContent = whackScore;
+                    mole.textContent = '💥'; mole.classList.remove('up');
+                    setTimeout(() => mole.textContent = '👹', 300);
+                }
+            });
+        });
+
+        // --- GAME 5: ROCK PAPER SCISSORS ---
+        let rpsWins = 0, rpsLosses = 0;
+        const choices = ['rock', 'paper', 'scissors'];
+        const emojis = { rock: '✊', paper: '✋', scissors: '✌️' };
+        document.querySelectorAll('.rps-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const playerChoice = btn.dataset.choice;
+                const aiChoice = choices[Math.floor(Math.random() * 3)];
+                document.getElementById('rps-player').textContent = emojis[playerChoice];
+                document.getElementById('rps-ai').textContent = emojis[aiChoice];
+                const resultEl = document.getElementById('rps-result');
+                if(playerChoice === aiChoice) { resultEl.textContent = "Draw! Try again."; resultEl.style.color = 'gray'; }
+                else if((playerChoice === 'rock' && aiChoice === 'scissors') || (playerChoice === 'paper' && aiChoice === 'rock') || (playerChoice === 'scissors' && aiChoice === 'paper')) {
+                    rpsWins++; resultEl.textContent = "You Win! Magic!"; resultEl.style.color = 'var(--neon-cyan)';
+                } else {
+                    rpsLosses++; resultEl.textContent = "AI Wins! Dark Magic!"; resultEl.style.color = 'var(--neon-pink)';
+                }
+                document.getElementById('rps-wins').textContent = rpsWins;
+                document.getElementById('rps-losses').textContent = rpsLosses;
+            });
+        });
+
+        // Init first game
+        initMemory();
+
+    </script>
+</body>
+</html>
